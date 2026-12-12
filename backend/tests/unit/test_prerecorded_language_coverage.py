@@ -174,3 +174,14 @@ def test_a_selection_failure_stays_non_retryable_through_the_public_mapping():
 
     assert failure.outcome == TranscriptionOutcome.CONFIG_ERROR
     assert failure.retryable is False
+
+
+@pytest.mark.parametrize('model_order', ['modulate-velma-2,parakeet', 'parakeet,modulate-velma-2', 'parakeet'])
+def test_malayalam_never_routes_to_parakeet(monkeypatch, model_order):
+    """#25850: Parakeet's batch model has no Malayalam; `ml` must reach Velma-2 under any model order."""
+    monkeypatch.setenv('STT_PRERECORDED_MODEL', model_order)
+
+    service, _resolved_language, model = get_prerecorded_service('ml')
+
+    assert service == PrerecordedSTTService.MODULATE
+    assert model == 'velma-2'

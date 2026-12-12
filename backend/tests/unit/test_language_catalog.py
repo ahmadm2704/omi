@@ -5,6 +5,8 @@ release. That only holds if adding one here cannot produce an option the user
 cannot actually save.
 """
 
+import pytest
+
 from utils.user_language import (
     ACCEPTED_BASE_LANGUAGES,
     LANGUAGE_NAME_TO_BASE,
@@ -63,3 +65,21 @@ def test_alias_map_still_resolves_the_offered_names():
         resolved = LANGUAGE_NAME_TO_BASE.get(name.lower())
         if resolved is not None:
             assert resolved == base, f"alias '{name}' resolves to {resolved}, not {base}"
+
+
+def test_malayalam_is_offered():
+    # #25850: the backend STT stack already serves Malayalam, but without an
+    # entry here a Malayalam speaker cannot pick it as their primary language.
+    assert ('ml', 'Malayalam') in PRIMARY_LANGUAGE_OPTIONS
+
+
+def test_malayalam_is_listed_between_malay_and_marathi():
+    # Local ordering only: this list is alphabetical by display name in the
+    # "other languages" block, but not globally (e.g. 'Punjabi' precedes 'Polish').
+    names = [name for _, name in PRIMARY_LANGUAGE_OPTIONS]
+    assert names.index('Malay') + 1 == names.index('Malayalam') == names.index('Marathi') - 1
+
+
+@pytest.mark.parametrize('value', ['ml', 'ML', ' ml ', 'malayalam', 'Malayalam'])
+def test_malayalam_spellings_normalize_to_ml(value):
+    assert normalize_user_language(value) == 'ml'

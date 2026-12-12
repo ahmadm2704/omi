@@ -200,3 +200,11 @@ def test_plain_streaming_slot_is_removed_but_window_and_ptt_remain(monkeypatch):
     monkeypatch.setenv('STT_GPU_FLEET_OFF', 'true')
     assert not model_is_enabled('parakeet', STTServingSurface.STREAMING)
     assert canonical_model_config(STTServingSurface.STREAMING) == 'modulate-velma-2,soniox'
+
+
+def test_malayalam_prerecorded_capability_is_velma_only():
+    # #25850: Parakeet's batch model has no Malayalam, Velma-2 does. Offering `ml`
+    # in the picker is only safe because the batch route cannot choose Parakeet for it.
+    assert not parakeet_supports_language(STTServingSurface.PRERECORDED, 'ml')
+    assert modulate_supports_language('ml')
+    assert supports_live_multilingual_mode('ml')
